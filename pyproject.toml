@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jarzynskirg"
+version = "1.0.0"
+description = "Learning the real-space renormalization group via the flow-improved Jarzynski equality"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [
+    {name = "Elia Cellini"},
+    {name = "Gurtej Kanwar"},
+    {name = "Satria Widyanto"},
+]
+requires-python = ">=3.9"
+dependencies = ["torch>=2.0", "numpy", "scipy"]
+
+[project.optional-dependencies]
+notebooks = ["matplotlib", "jupyter"]
+test = ["pytest"]
+
+[tool.setuptools]
+packages = ["jarzynskirg"]
