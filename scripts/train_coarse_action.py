@@ -20,7 +20,7 @@ from pathlib import Path
 import torch
 import torch.nn.functional as F
 
-import jarzynskirg as jrg
+import jarzynskiirg as jirg
 
 p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 p.add_argument("--flow", required=True, help="trained flow checkpoint")
@@ -57,10 +57,10 @@ rng = torch.Generator(device=device).manual_seed(args.seed)
 torch.manual_seed(args.seed)
 
 # Production trained the coarse action with a flow whose parameters kept requires_grad.
-flow, theory, _ = jrg.load_model(args.flow, device=device, freeze=False)
-joint = jrg.JointCoarseFine(theory, args.kappa)
+flow, theory, _ = jirg.load_model(args.flow, device=device, freeze=False)
+joint = jirg.JointCoarseFine(theory, args.kappa)
 arch = dict(kernel_size=args.kernel_size, channels=args.channels, n_layers=args.n_layers)
-energy = jrg.build_energy(theory, **arch).to(device)
+energy = jirg.build_energy(theory, **arch).to(device)
 is_o3 = theory.name == "o3"
 lr = args.lr or (6e-4 if is_o3 else 7e-4)
 grad_clip = args.grad_clip or (1e4 if is_o3 else 1e2)
@@ -70,13 +70,13 @@ traj = dict(joint=joint, flow=flow, n_flow_step=args.n_flow_step, n_mcmc=args.n_
 
 
 def coarse_batch(n, generator):
-    return jrg.cooled_coarse_fields(theory, n, args.L // 2, rng=generator)
+    return jirg.cooled_coarse_fields(theory, n, args.L // 2, rng=generator)
 
 
 # ---- validation set: fixed y, high-precision targets (computed once) ----
 val_rng = torch.Generator(device=device).manual_seed(917263)
 y_val = coarse_batch(args.val_n_y, val_rng)
-val = jrg.jarzynski_estimates(y_val, n_x_per_y=args.val_n_x_per_y, n_anneal=args.val_n_anneal,
+val = jirg.jarzynski_estimates(y_val, n_x_per_y=args.val_n_x_per_y, n_anneal=args.val_n_anneal,
                               rng=val_rng, **traj) if args.val_every else None
 
 
@@ -87,7 +87,7 @@ def save(step):
                     y_batch_size=args.y_batch, steps=step, optimizer="AdamW", lr=lr,
                     weight_decay=0.0, grad_clip=grad_clip, validation_n_anneal=args.val_n_anneal,
                     validation_n_x_per_y=args.val_n_x_per_y)
-    jrg.save_model(out / "energy.pt", energy, kind="energy", theory=theory, kappa=args.kappa,
+    jirg.save_model(out / "energy.pt", energy, kind="energy", theory=theory, kappa=args.kappa,
                    architecture=arch, training=training, flow_checkpoint=str(args.flow))
 
 
@@ -97,10 +97,10 @@ writer.writerow(["step", "score_mse", "mean_ess", "val_score_mse", "seconds"])
 t0 = time.time()
 for step in range(1, args.steps + 1):
     y = coarse_batch(args.y_batch, rng)
-    target = jrg.jarzynski_estimates(y, n_x_per_y=args.n_x_per_y, n_anneal=args.n_anneal,
+    target = jirg.jarzynski_estimates(y, n_x_per_y=args.n_x_per_y, n_anneal=args.n_anneal,
                                      rng=rng, **traj)
     energy.train()
-    _, pred = jrg.energy_and_score(energy, y, create_graph=True)
+    _, pred = jirg.energy_and_score(energy, y, create_graph=True)
     loss = F.mse_loss(pred, target["score"])
     loss.backward()
     torch.nn.utils.clip_grad_norm_(energy.parameters(), grad_clip)
@@ -110,7 +110,7 @@ for step in range(1, args.steps + 1):
     val_mse = ""
     if val is not None and step % args.val_every == 0:
         energy.eval()
-        val_mse = float(F.mse_loss(jrg.energy_and_score(energy, y_val)[1], val["score"]))
+        val_mse = float(F.mse_loss(jirg.energy_and_score(energy, y_val)[1], val["score"]))
     row = [step, float(loss), float(target["ess"].mean()), val_mse, round(time.time() - t0, 1)]
     writer.writerow(row)
     log.flush()

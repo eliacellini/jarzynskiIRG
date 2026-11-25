@@ -24,11 +24,11 @@ import time
 import numpy as np
 import torch
 
-import jarzynskirg as jrg
-from jarzynskirg.energy import coarse_hmc_update
-from jarzynskirg.manifold import hmc_update
-from jarzynskirg.observables import cooled_charges, measure, xi_2nd
-from jarzynskirg.theory import swendsen_wang_update
+import jarzynskiirg as jirg
+from jarzynskiirg.energy import coarse_hmc_update
+from jarzynskiirg.manifold import hmc_update
+from jarzynskiirg.observables import cooled_charges, measure, xi_2nd
+from jarzynskiirg.theory import swendsen_wang_update
 
 p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 sub = p.add_subparsers(dest="command", required=True)
@@ -111,13 +111,13 @@ def report(obs, theory, L, logw=None):
     if "Q" in obs:
         line += f" chi_t(Q after {sweeps[-1]} cooling)={mean(obs['Q'][:, -1]**2) / L**2:.3e}"
     if logw is not None:
-        line += f" ESS/N={float(jrg.ess(logw.double())):.3f}"
+        line += f" ESS/N={float(jirg.ess(logw.double())):.3f}"
     print(line, flush=True)
 
 
 t0 = time.time()
 if args.command == "coarse":
-    energy, theory, ckpt = jrg.load_model(args.energy, device=device, dtype=dtype)
+    energy, theory, ckpt = jirg.load_model(args.energy, device=device, dtype=dtype)
     y = theory.random(args.n_chains, args.L, rng=rng)
     for _ in range(args.n_therm):
         y, _ = coarse_hmc_update(y, energy, tau=args.hmc_tau, n_leap=args.hmc_n_leap)
@@ -139,8 +139,8 @@ if args.command == "coarse":
 
 elif args.command == "upscale":
     coarse = torch.load(args.coarse, map_location="cpu", weights_only=True)
-    flow, theory, _ = jrg.load_model(args.flow, device=device, dtype=dtype)
-    joint = jrg.JointCoarseFine(theory, args.kappa)
+    flow, theory, _ = jirg.load_model(args.flow, device=device, dtype=dtype)
+    joint = jirg.JointCoarseFine(theory, args.kappa)
     ys, E_y = coarse["y"].to(device, dtype), coarse["energy_y"].to(device, dtype)
     L = 2 * ys.shape[-1]
     rows, logws, index = [], [], []
@@ -149,7 +149,7 @@ elif args.command == "upscale":
         for chunk in pairs.split(args.batch_size):
             y = ys[chunk.to(device)]
             x0 = theory.random(len(chunk), L, rng=rng)
-            x, logw_traj, _, _ = jrg.annealed_trajectory(
+            x, logw_traj, _, _ = jirg.annealed_trajectory(
                 x0, y, joint=joint, flow=flow, n_anneal=args.n_anneal, n_flow_step=args.n_flow_step,
                 n_mcmc=args.n_mcmc, hmc_tau=args.hmc_tau, hmc_n_leap=args.hmc_n_leap)
             # q(y) ~ exp(-E(y)) sampled y; the trajectory weight estimates p_c(y)
@@ -160,7 +160,7 @@ elif args.command == "upscale":
         for chunk in torch.arange(len(ys)).split(args.batch_size):
             y = ys[chunk.to(device)]
             x0 = theory.random(len(chunk), L, rng=rng)
-            x, _, _, _ = jrg.annealed_trajectory(
+            x, _, _, _ = jirg.annealed_trajectory(
                 x0, y, joint=joint, flow=flow, n_anneal=args.n_anneal, n_flow_step=args.n_flow_step,
                 n_mcmc=args.n_mcmc, hmc_tau=args.hmc_tau, hmc_n_leap=args.hmc_n_leap)
             step = lambda x: hmc_update(x, action=lambda z: -joint.log_prob(z, y),
@@ -182,7 +182,7 @@ elif args.command == "upscale":
     report(obs, theory, L, logw)
 
 else:
-    theory = jrg.make_theory(args.theory, args.beta)
+    theory = jirg.make_theory(args.theory, args.beta)
     rows = []
     if theory.name == "o3":
         np_rng = np.random.default_rng(args.seed)

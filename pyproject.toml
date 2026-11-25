@@ -3,7 +3,7 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "jarzynskirg"
+name = "jarzynskiirg"
 version = "1.0.0"
 description = "Learning the real-space renormalization group via the flow-improved Jarzynski equality"
 readme = "README.md"
@@ -21,4 +21,4 @@ notebooks = ["matplotlib", "jupyter"]
 test = ["pytest"]
 
 [tool.setuptools]
-packages = ["jarzynskirg"]
+packages = ["jarzynskiirg"]

@@ -5,10 +5,10 @@ from pathlib import Path
 import pytest
 import torch
 
-import jarzynskirg as jrg
-from jarzynskirg.io import WEIGHTS
-from jarzynskirg.manifold import leapfrog, normalize, project, rotate
-from jarzynskirg.rex import ReplicaLadder
+import jarzynskiirg as jirg
+from jarzynskiirg.io import WEIGHTS
+from jarzynskiirg.manifold import leapfrog, normalize, project, rotate
+from jarzynskiirg.rex import ReplicaLadder
 
 REFERENCE = Path(__file__).parent / "data" / "production_reference.pt"
 TAGS = sorted(p.name for p in WEIGHTS.iterdir() if p.is_dir())
@@ -30,9 +30,9 @@ def float64():
 def test_matches_production_code(name):
     """Outputs of the production code (annealing-work, float64) on fixed inputs."""
     ref = torch.load(REFERENCE, weights_only=True)[name]
-    flow, theory, _ = jrg.load_model(WEIGHTS / name / "flow.pt", dtype=torch.float64)
-    energy, _, _ = jrg.load_model(WEIGHTS / name / "energy.pt", dtype=torch.float64)
-    joint = jrg.JointCoarseFine(theory, 2.0)
+    flow, theory, _ = jirg.load_model(WEIGHTS / name / "flow.pt", dtype=torch.float64)
+    energy, _, _ = jirg.load_model(WEIGHTS / name / "energy.pt", dtype=torch.float64)
+    joint = jirg.JointCoarseFine(theory, 2.0)
     x, y, t = ref["x"], ref["y"], ref["t"]
     close = lambda a, b: torch.testing.assert_close(a, b, rtol=1e-10, atol=1e-10)
     close(joint.log_prob(x, y), ref["log_p_xy"])
@@ -41,24 +41,24 @@ def test_matches_production_code(name):
     F, div = flow(x, y, t)
     close(F, ref["flow_F"])
     close(div, ref["flow_div"])
-    E, s = jrg.energy_and_score(energy, y)
+    E, s = jirg.energy_and_score(energy, y)
     close(E, ref["energy"])
     close(s, ref["energy_score"])
     torch.manual_seed(99)
-    x_traj, logw, _, _ = jrg.annealed_trajectory(x, y, joint=joint, flow=flow, n_anneal=3)
+    x_traj, logw, _, _ = jirg.annealed_trajectory(x, y, joint=joint, flow=flow, n_anneal=3)
     close(x_traj, ref["traj_x"])
     close(logw, ref["traj_logw"])
     torch.manual_seed(7)
-    _, logw1, _, path = jrg.annealed_trajectory(x, y, joint=joint, flow=flow, n_anneal=1, keep_path=True)
+    _, logw1, _, path = jirg.annealed_trajectory(x, y, joint=joint, flow=flow, n_anneal=1, keep_path=True)
     close(logw1, ref["pathwise_logw"])
-    close(jrg.pathwise_score(y, path, joint=joint, flow=flow), ref["pathwise_score"])
+    close(jirg.pathwise_score(y, path, joint=joint, flow=flow), ref["pathwise_score"])
 
 
 # ---------------------------------------------------------------- weights
 @pytest.mark.parametrize("tag", TAGS)
 def test_pretrained_weights(tag):
     name, beta = tag.split("_beta")
-    flow, energy, theory, kappa = jrg.load_pretrained(name, float(beta), dtype=torch.float64)
+    flow, energy, theory, kappa = jirg.load_pretrained(name, float(beta), dtype=torch.float64)
     assert theory.tag == name and math.isclose(theory.beta, float(beta)) and kappa == 2.0
     x, y = theory.random(2, 8, rng=gen(0)).double(), theory.random(2, 4, rng=gen(1)).double()
     F, div = flow(x, y, torch.full((2,), 0.5))
@@ -68,7 +68,7 @@ def test_pretrained_weights(tag):
 
 # ---------------------------------------------------------------- theory and blocking
 def test_cp1_is_o3():
-    o3 = jrg.make_theory("o3", 1.3)
+    o3 = jirg.make_theory("o3", 1.3)
     z = torch.randn(3, 4, 6, 6, generator=gen(2))
     z = z / z.norm(dim=1, keepdim=True)
     z1, z2 = torch.complex(z[:, 0], z[:, 2]), torch.complex(z[:, 1], z[:, 3])
@@ -81,8 +81,8 @@ def test_cp1_is_o3():
 @pytest.mark.parametrize("tag,factorial", [("cp2", 2), ("cp3", 6)])
 def test_bingham_normalization(tag, factorial):
     """int dmu(y) exp(P sum_s |y^dagger z_s|^2) = (N-1)! exp[lambda_1..lambda_N]  (App. A)."""
-    theory = jrg.make_theory(tag, 0.2)
-    N, blocking = theory.N, jrg.make_blocking(theory, 2.0)
+    theory = jirg.make_theory(tag, 0.2)
+    N, blocking = theory.N, jirg.make_blocking(theory, 2.0)
     X = blocking.blocks(theory.random(4, 2, rng=gen(3)).double())
     y = theory.random(200_000, 1, rng=gen(4)).double()[..., 0, 0]
     zy, zx = torch.complex(y[:, :N], y[:, N:]), torch.complex(X[..., :N, :], X[..., N:, :]).reshape(4, N, 4)
@@ -95,8 +95,8 @@ def test_blocking_samplers_follow_kernel():
     """The mean of y ~ T(y|x) matches a self-normalized importance estimate under T.
     (For CP, several Gibbs sweeps; production used one sweep from a uniform start.)"""
     for tag in ("o3", "cp2"):
-        theory = jrg.make_theory(tag, 0.5)
-        blocking = jrg.make_blocking(theory, 2.0)
+        theory = jirg.make_theory(tag, 0.5)
+        blocking = jirg.make_blocking(theory, 2.0)
         x = theory.random(1, 2, rng=gen(5)).double().expand(20_000, -1, -1, -1)
         kwargs = {} if tag == "o3" else {"n_sweeps": 20}
         samples = blocking.sample(x, rng=gen(6), **kwargs).double()
@@ -111,7 +111,7 @@ def test_blocking_samplers_follow_kernel():
 
 
 def test_hmc_leapfrog_is_reversible():
-    theory = jrg.make_theory("cp2", 1.3)
+    theory = jirg.make_theory("cp2", 1.3)
     x = normalize(theory.random(2, 6, rng=gen(8)).double())
     pi = project(x, torch.randn(x.shape, generator=gen(9)))
     x1, pi1 = leapfrog(x, pi, force=theory.score, n_leap=10, dtau=0.05)
@@ -121,7 +121,7 @@ def test_hmc_leapfrog_is_reversible():
 
 # ---------------------------------------------------------------- networks
 def test_flow_divergence_is_exact():
-    flow, theory, _ = jrg.load_model(WEIGHTS / "o3_beta1.4" / "flow.pt", dtype=torch.float64)
+    flow, theory, _ = jirg.load_model(WEIGHTS / "o3_beta1.4" / "flow.pt", dtype=torch.float64)
     x = normalize(theory.random(1, 8, rng=gen(10)).double())
     y = normalize(theory.random(1, 4, rng=gen(11)).double())
     t = torch.tensor([0.3])
@@ -133,11 +133,11 @@ def test_flow_divergence_is_exact():
 
 
 def test_energy_invariances():
-    o3_energy, o3, _ = jrg.load_model(WEIGHTS / "o3_beta1.4" / "energy.pt", dtype=torch.float64)
+    o3_energy, o3, _ = jirg.load_model(WEIGHTS / "o3_beta1.4" / "energy.pt", dtype=torch.float64)
     y = o3.random(2, 6, rng=gen(12)).double()
     R, _ = torch.linalg.qr(torch.randn(3, 3, generator=gen(13)))
     torch.testing.assert_close(o3_energy(torch.einsum("ab,nbij->naij", R, y)), o3_energy(y))
-    cp_energy, cp, _ = jrg.load_model(WEIGHTS / "cp3_beta1.3" / "energy.pt", dtype=torch.float64)
+    cp_energy, cp, _ = jirg.load_model(WEIGHTS / "cp3_beta1.3" / "energy.pt", dtype=torch.float64)
     y = cp.random(2, 6, rng=gen(14)).double()
     z = torch.complex(y[:, :4], y[:, 4:])
     U, _ = torch.linalg.qr(torch.complex(torch.randn(4, 4, generator=gen(15)), torch.randn(4, 4, generator=gen(16))))
@@ -148,17 +148,17 @@ def test_energy_invariances():
 def test_pathwise_score_is_gradient_of_logw():
     """With n_anneal = 1 and a fixed start, log w(y) is a smooth function of y and the
     pathwise score is its tangent gradient."""
-    flow, theory, _ = jrg.load_model(WEIGHTS / "cp2_beta1.5" / "flow.pt", dtype=torch.float64)
-    joint = jrg.JointCoarseFine(theory, 2.0)
+    flow, theory, _ = jirg.load_model(WEIGHTS / "cp2_beta1.5" / "flow.pt", dtype=torch.float64)
+    joint = jirg.JointCoarseFine(theory, 2.0)
     x0 = normalize(theory.random(1, 8, rng=gen(18)).double())
     y = normalize(theory.random(1, 4, rng=gen(19)).double())
     v = project(y, torch.randn(y.shape, generator=gen(20)))
 
     def logw(y):
-        return jrg.annealed_trajectory(x0, y, joint=joint, flow=flow, n_anneal=1, n_mcmc=0)[1]
+        return jirg.annealed_trajectory(x0, y, joint=joint, flow=flow, n_anneal=1, n_mcmc=0)[1]
 
-    _, _, _, path = jrg.annealed_trajectory(x0, y, joint=joint, flow=flow, n_anneal=1, n_mcmc=0, keep_path=True)
-    score = jrg.pathwise_score(y, path, joint=joint, flow=flow)
+    _, _, _, path = jirg.annealed_trajectory(x0, y, joint=joint, flow=flow, n_anneal=1, n_mcmc=0, keep_path=True)
+    score = jirg.pathwise_score(y, path, joint=joint, flow=flow)
     eps = 1e-5
     finite_diff = (logw(rotate(y, eps * v)[0]) - logw(rotate(y, -eps * v)[0])) / (2 * eps)
     torch.testing.assert_close(finite_diff, (score * v).sum((1, 2, 3)), rtol=1e-6, atol=1e-6)
@@ -166,8 +166,8 @@ def test_pathwise_score_is_gradient_of_logw():
 
 def test_rex_swap_acceptance_is_symmetric():
     """Two identical rungs always swap; the ladder keeps the multiset of states."""
-    theory = jrg.make_theory("o3", 1.4)
-    ladder = ReplicaLadder(jrg.JointCoarseFine(theory, 2.0), n_anneal=6, L=8, rng=gen(21))
+    theory = jirg.make_theory("o3", 1.4)
+    ladder = ReplicaLadder(jirg.JointCoarseFine(theory, 2.0), n_anneal=6, L=8, rng=gen(21))
     ladder.t = torch.zeros(6)
     before = ladder.y.clone()
     accepted = ladder.swap(rng=gen(22))

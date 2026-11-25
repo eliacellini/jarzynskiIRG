@@ -19,8 +19,8 @@ from pathlib import Path
 import torch
 import torch.distributed as dist
 
-import jarzynskirg as jrg
-from jarzynskirg.rex import ReplicaLadder, path_gradient_loss
+import jarzynskiirg as jirg
+from jarzynskiirg.rex import ReplicaLadder, path_gradient_loss
 
 p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 p.add_argument("--theory", required=True, help="o3, cp2, cp3, ...")
@@ -67,10 +67,10 @@ if rank == 0:
 rng = torch.Generator(device=device).manual_seed(args.seed + rank)
 torch.manual_seed(10000 * args.seed + rank)  # global RNG: HMC momenta and accept/reject
 
-theory = jrg.make_theory(args.theory, args.beta)
-joint = jrg.JointCoarseFine(theory, args.kappa)
+theory = jirg.make_theory(args.theory, args.beta)
+joint = jirg.JointCoarseFine(theory, args.kappa)
 arch = dict(ctx_K=args.ctx_K, ctx_H=args.ctx_H, ctx_n_block=args.ctx_n_block)
-flow = jrg.build_flow(theory, rng=rng, **arch)
+flow = jirg.build_flow(theory, rng=rng, **arch)
 optimizer = torch.optim.Adam(flow.parameters(), lr=args.lr)
 start = 0
 if args.init_from:
@@ -104,7 +104,7 @@ def save(step):
                     hmc_tau=args.hmc_tau, hmc_n_leap=args.hmc_n_leap, lr=args.lr,
                     grad_accumulation=args.grad_accumulation, coarse_sampler="cooled",
                     steps=step, flow_n_step=5, world_size=world)
-    jrg.save_model(out / "checkpoint.pt", flow, kind="flow", theory=theory, kappa=args.kappa,
+    jirg.save_model(out / "checkpoint.pt", flow, kind="flow", theory=theory, kappa=args.kappa,
                    architecture=arch, training=training, step=step,
                    optimizer=optimizer.state_dict())
 
