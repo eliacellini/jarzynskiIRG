@@ -22,8 +22,3 @@ def errorbar_style(color=COLORS[0], marker="o", **overrides):
                  markeredgewidth=1.2, markersize=6, capsize=2, elinewidth=1, linewidth=0.7, zorder=3)
     style.update(overrides)
     return style
-
-
-def spins_to_rgb(x):
-    """O(3) field ``(3, L, L)`` -> RGB image, each component mapped to [0, 1]."""
-    return ((x.detach().cpu().double() + 1) / 2).clamp(0, 1).permute(1, 2, 0).numpy()

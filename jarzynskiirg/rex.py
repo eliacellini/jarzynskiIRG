@@ -1,13 +1,13 @@
 """Training of the upscaling flow: path-gradient loss on a replica-exchange ladder.
 
-For ``S_t(x|y) = -t log p(x, y)`` the exact transport ``F`` of ``p_t(x|y)``
-makes the residual
+For ``S_t(x|y) = -t log p(x, y)`` a drift ``G`` that transports ``p_t(x|y)``
+exactly makes the work rate
 
-    xi(x) = [dS_t/dt - div F + F . grad S_t] / V
+    zeta(x) = dS_t/dt - div G + G . grad S_t
 
-independent of ``x`` (equal to ``-d_t log Z_t(y) / V``).  The loss is the
-infinitesimal path gradient ``E[F_theta . grad xi_{theta frozen}]`` (paper eq.
-3.8), whose gradient flows only through the first factor.  Training samples come
+independent of ``x`` (equal to ``-d_t log Z_t(y)``).  The loss is the
+infinitesimal path gradient ``E[G_theta . grad zeta_{theta frozen}] / V``, whose
+gradient flows only through the first factor.  Training samples come
 from a persistent ladder of chains at fixed ``t_i = i / (n - 1)``, updated by
 HMC at fixed ``y`` and by swaps of full ``(x, y)`` states between neighbours.
 """
@@ -18,7 +18,7 @@ from .manifold import expand_n, hmc_update
 
 
 def residual(x, y, t, flow, joint, *, volume):
-    """Per-site residual ``xi(x, y, t)`` of the transport equation."""
+    """Work rate per site, ``zeta(x, y, t) / V``."""
     dSdt = -joint.log_prob(x, y)
     gradS = -expand_n(t, x.ndim - 1) * joint.score_x(x, y)
     F, divF = flow(x, y, t)
@@ -26,7 +26,7 @@ def residual(x, y, t, flow, joint, *, volume):
 
 
 def path_gradient_loss(flow, joint, *, volume):
-    """Returns ``loss_fn(x, y, t) -> (loss, xi)``, both of shape ``(batch,)``."""
+    """Returns ``loss_fn(x, y, t) -> (loss, zeta / V)``, both of shape ``(batch,)``."""
     def frozen(x, y, t):
         state = {name: p.detach() for name, p in flow.named_parameters()}
         state.update(dict(flow.named_buffers()))
@@ -34,9 +34,9 @@ def path_gradient_loss(flow, joint, *, volume):
 
     def loss_fn(x, y, t):
         F = flow.drift(x, y, t)
-        xi, loss = torch.func.jvp(
+        zeta, loss = torch.func.jvp(
             lambda x: residual(x, y, t, frozen, joint, volume=volume), (x,), (F,))
-        return loss, xi
+        return loss, zeta
 
     return loss_fn
 
@@ -92,8 +92,9 @@ class ReplicaLadder:
         return accept
 
     def conditional_variance(self, flow, *, n_sweeps, tau, n_leap):
-        """Validation metric: ``V Var_x(xi)`` per rung over ``n_sweeps`` HMC
-        sweeps at fixed ``y`` (zero for a perfect flow).  Advances the chains."""
+        """Validation metric (PINN loss): ``Var_x(zeta) / V`` per rung over
+        ``n_sweeps`` HMC sweeps at fixed ``y`` (zero for a perfect flow).
+        Advances the chains."""
         volume = self.L**2
         values = []
         for _ in range(n_sweeps):

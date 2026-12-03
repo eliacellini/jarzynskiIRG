@@ -1,4 +1,4 @@
-"""Conditional drift ``F_theta(x, y, t)`` of the upscaling stochastic normalizing flow.
+"""Conditional drift ``G_theta(x, y, t)`` of the upscaling stochastic normalizing flow.
 
 The network is ultra-local and site-factorized:
 
@@ -167,7 +167,7 @@ class OutputHeadDriftMLP(torch.nn.Module):
 
 
 class SiteConditionalDrift(torch.nn.Module):
-    """``F_theta(x, y, t)``: returns the drift ``(B, Nc, 2L, 2L)`` and ``div F`` ``(B,)``."""
+    """``G_theta(x, y, t)``: returns the drift ``(B, Nc, 2L, 2L)`` and ``div G`` ``(B,)``."""
 
     def __init__(self, process, ctx_net, out_head):
         super().__init__()

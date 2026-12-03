@@ -1,4 +1,4 @@
-"""Train the upscaling flow on a replica-exchange ladder (paper Sec. 3.3).
+"""Train the upscaling flow on a replica-exchange ladder.
 
 Production settings are the defaults: L=32, kappa=2, 200 rungs, 2 HMC+swap
 cycles per gradient evaluation, HMC with tau=0.5 and 10 leapfrog steps, Adam
@@ -137,7 +137,7 @@ for step in range(start + 1, args.n_steps + 1):
 
     cond_var = ""
     if args.eval_every and step % args.eval_every == 0:
-        # V Var_x(xi) per rung at fixed y; zero for a perfect flow (paper Fig. 3)
+        # PINN loss Var_x(zeta) / V per rung at fixed y; zero for a perfect flow
         cv = ladder.conditional_variance(flow, n_sweeps=args.eval_sweeps,
                                          tau=args.hmc_tau, n_leap=args.hmc_n_leap).mean()
         if distributed:

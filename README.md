@@ -3,7 +3,7 @@
 Code and trained networks for
 
 > E. Cellini, G. Kanwar, S. Widyanto,
-> *Learning the real-space renormalization group via the flow-improved Jarzynski equality*
+> *Learning the real-space renormalisation group via the flow-improved Jarzynski equality*
 > (arXiv:XXXX.XXXXX)
 
 A stochastic blocking kernel `T(y|x)` defines an RG step from a fine field `x` to a coarse field `y`.
@@ -35,11 +35,22 @@ flow, energy, theory, kappa = jirg.load_pretrained("cp2", 1.5)   # CP^2 at beta 
 joint = jirg.JointCoarseFine(theory, kappa)
 rng = torch.Generator().manual_seed(0)
 
-y = theory.random(4, 18, rng=rng)    # coarse fields (in practice, sampled with HMC on `energy`)
-x0 = theory.random(4, 36, rng=rng)   # initial fine fields
+# coarse fields y ~ exp(-E(y)): HMC on the learned coarse action, from a hot start
+y = theory.random(4, 18, rng=rng)
+for _ in range(100):
+    y, _ = jirg.coarse_hmc_update(y, energy, tau=1.0, n_leap=20)
+
+# upscaling to the 36^2 fine lattice: flow-improved annealing from hot fine fields
+x0 = theory.random(4, 36, rng=rng)
 x, logw, acc, _ = jirg.annealed_trajectory(x0, y, joint=joint, flow=flow, n_anneal=100)
-# x: upscaled fine fields, logw: their Jarzynski log-weights
+
+# x: fine fields; logw + E(y): log-weights that reweight them to the fine theory
+logw = logw + energy(y).double()
+print("ESS/n =", float(jirg.ess(logw)))
 ```
+
+About 2-3 minutes on a CPU. Production runs thermalize longer and save decorrelated coarse fields
+from many chains (`scripts/sample.py`, notebook 4).
 
 ## Notebooks
 
@@ -78,8 +89,8 @@ training settings.
 
 ## Training and sampling
 
-The script defaults reproduce the runs of the paper; sampling parameters are listed in its Tables 2
-and 3.
+The training-script defaults reproduce the runs of the paper; the sampling parameters used there
+(lattice sizes, HMC settings, annealing steps) are listed in the paper and passed as options:
 
 ```bash
 python scripts/train_flow.py --theory cp2 --beta 1.5 --out runs/flow
@@ -103,7 +114,7 @@ python scripts/sample.py upscale --coarse coarse.pt --flow weights/cp2_beta1.5/f
 ```bibtex
 @article{Cellini:2026jarzynskiIRG,
   author  = {Cellini, Elia and Kanwar, Gurtej and Widyanto, Satria},
-  title   = {Learning the real-space renormalization group via the flow-improved Jarzynski equality},
+  title   = {Learning the real-space renormalisation group via the flow-improved Jarzynski equality},
   year    = {2026},
   eprint  = {XXXX.XXXXX},
   archivePrefix = {arXiv},

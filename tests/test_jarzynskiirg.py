@@ -80,7 +80,7 @@ def test_cp1_is_o3():
 
 @pytest.mark.parametrize("tag,factorial", [("cp2", 2), ("cp3", 6)])
 def test_bingham_normalization(tag, factorial):
-    """int dmu(y) exp(P sum_s |y^dagger z_s|^2) = (N-1)! exp[lambda_1..lambda_N]  (App. A)."""
+    """int dmu(y) exp(P sum_s |y^dagger z_s|^2) = (N-1)! exp[lambda_1..lambda_N]."""
     theory = jirg.make_theory(tag, 0.2)
     N, blocking = theory.N, jirg.make_blocking(theory, 2.0)
     X = blocking.blocks(theory.random(4, 2, rng=gen(3)).double())

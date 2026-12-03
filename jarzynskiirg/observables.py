@@ -1,7 +1,7 @@
-"""Observables of the paper's Sec. 4 for O(3) and CP^{N-1} fields.
+"""Observables used in the paper for O(3) and CP^{N-1} fields.
 
 For CP^{N-1} every observable is built from the traceless projector
-``P_r - 1/N`` with ``P_r = z_r z_r^dagger``, written as a real vector of
+``P_r = z_r z_r^dagger - 1/N``, written as a real vector of
 ``N^2 - 1`` components normalized so that it has unit length (for N = 2 this
 reduces to the O(3) spin).
 """
@@ -42,7 +42,7 @@ def measure(x, theory):
 
 
 def xi_2nd(chi, sk_min, L):
-    """Second-moment correlation length from ensemble means (paper eq. 4.4)."""
+    """Second-moment correlation length from ensemble means."""
     return math.sqrt(chi / sk_min - 1.0) / (2.0 * math.sin(math.pi / L))
 
 

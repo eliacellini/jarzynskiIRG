@@ -1,4 +1,4 @@
-"""Learn the coarse action by score matching on Jarzynski targets (paper Sec. 3.4).
+"""Learn the coarse action by score matching on Jarzynski targets.
 
 For every batch of synthetic (cooled) coarse fields ``y`` the trained flow runs
 ``n_x_per_y`` annealed trajectories per ``y``; the pathwise estimator gives

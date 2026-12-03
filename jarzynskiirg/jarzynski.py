@@ -8,7 +8,7 @@ HMC updates at ``t_{k+1}``.  The log-weight accumulates
     log w += log det J_k + t_{k+1} log p(x_flow, y) - t_k log p(x_pre, y),
 
 and by the Jarzynski equality ``E[w] = p_c(y)`` up to a ``y``-independent
-constant (paper Sec. 2.2).
+constant.
 """
 import math
 
@@ -65,7 +65,10 @@ def pathwise_score(y, path, *, joint, flow, n_flow_step=5):
     ``-t_k log p(x_pre, y)``, and through the flow map ``x_pre -> x_flow`` and
     its log-Jacobian, via a vector-Jacobian product.  Averaged over
     trajectories with weights ``softmax(log w)`` it estimates
-    ``grad_y log p_c(y)`` (paper eq. 2.11).
+    ``grad_y log p_c(y)``: for ``n_anneal = 1`` this is the stepwise score
+    estimator of the paper (its covariance term vanishes at ``t = 0``); for
+    more steps it is its gradient term, with every step weighted by the final
+    ``log w``.
     """
     n_anneal = len(path)
     batch = y.shape[0]

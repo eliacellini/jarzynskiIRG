@@ -8,7 +8,7 @@ from
 which for O(3) reads ``exp(P y_r . Y_r)`` with ``Y_r = sum_{s in B_r} X_s`` and
 ``P = kappa beta``: a von Mises-Fisher distribution on S^2.  For CP^{N-1} it is
 a complex Bingham distribution whose normalization is a divided difference
-of ``exp`` over the eigenvalues of ``P sum_s x_s x_s^dagger`` (paper App. A).
+of ``exp`` over the eigenvalues of ``P sum_s x_s x_s^dagger``.
 """
 import math
 

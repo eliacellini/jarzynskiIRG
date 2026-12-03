@@ -1,4 +1,4 @@
-"""Multilevel sampling with the trained networks (paper Sec. 4).
+"""Multilevel sampling with the trained networks.
 
 coarse        HMC on the learned coarse action E(y)
 upscale       fine fields x for every saved coarse y, either

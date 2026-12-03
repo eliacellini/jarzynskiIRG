@@ -1,13 +1,13 @@
 """Learned coarse action ``E_phi(y) ~ -log p_c(y)`` (up to a constant).
 
 Every coarse site gets features from the traceless projector
-``Q_r = z_r z_r^dagger - 1/N``.  A shared real KxK kernel produces ``C``
-filtered matrices per site, ``M_{r,c} = sum_p K_{c,p} Q_{r+p}``, whose
+``P_r = z_r z_r^dagger - 1/N``.  A shared real KxK kernel produces ``C``
+filtered matrices per site, ``M_{r,c} = sum_p K_{c,p} P_{r+p}``, whose
 invariants ``Tr M^2``, ``Re Tr M^3``, ``Re Tr M^4`` are exactly U(N) and
 gauge invariant.  A residual MLP maps them to one energy density per site and
 the action is the sum over sites.
 
-For O(3) (CP^1), ``Q = X . sigma / 2`` is 2x2 and traceless, so
+For O(3) (CP^1), ``P = X . sigma / 2`` is 2x2 and traceless, so
 ``Tr M^3 = 0`` and ``Tr M^4 = (Tr M^2)^2 / 2``: only ``Tr M^2`` is used.
 """
 import torch
@@ -18,7 +18,7 @@ from .manifold import hmc_update, project
 
 
 class O3ProjectorLoops(nn.Module):
-    """``Tr M_c^2`` for O(3), using ``Q = (X^1 sigma^1 + X^2 sigma^2 + X^3 sigma^3) / 2``."""
+    """``Tr M_c^2`` for O(3), using ``P = (X^1 sigma^1 + X^2 sigma^2 + X^3 sigma^3) / 2``."""
 
     def __init__(self, kernel_size, channels):
         super().__init__()
