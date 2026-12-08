@@ -4,7 +4,7 @@ Code and trained networks for
 
 > E. Cellini, G. Kanwar, S. Widyanto,
 > *Learning the real-space renormalisation group via the flow-improved Jarzynski equality*
-> (arXiv:XXXX.XXXXX)
+> [arXiv:2612.06428](https://arxiv.org/abs/2612.06428) [hep-lat]
 
 A stochastic blocking kernel `T(y|x)` defines an RG step from a fine field `x` to a coarse field `y`.
 A conditional normalizing flow upscales `y` back to `x`, and the Jarzynski equality turns its weights
@@ -112,11 +112,13 @@ python scripts/sample.py upscale --coarse coarse.pt --flow weights/cp2_beta1.5/f
 ## Citation
 
 ```bibtex
-@article{Cellini:2026jarzynskiIRG,
-  author  = {Cellini, Elia and Kanwar, Gurtej and Widyanto, Satria},
-  title   = {Learning the real-space renormalisation group via the flow-improved Jarzynski equality},
-  year    = {2026},
-  eprint  = {XXXX.XXXXX},
-  archivePrefix = {arXiv},
+@article{Cellini:2026yqc,
+    author = "Cellini, Elia and Kanwar, Gurtej and Widyanto, Satria",
+    title = "{Learning the real-space renormalisation group via the flow-improved Jarzynski equality}",
+    eprint = "2612.06428",
+    archivePrefix = "arXiv",
+    primaryClass = "hep-lat",
+    month = "12",
+    year = "2026"
 }
 ```
